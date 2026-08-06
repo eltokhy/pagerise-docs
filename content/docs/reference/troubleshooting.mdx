@@ -32,6 +32,51 @@ That's the thin-content / near-duplicate guard. Make the flagged pages more
 distinct (vary the copy, add location-specific detail) — they can't publish until
 they pass. See [Local Pages](/docs/guides-run/local-pages).
 
+## A number shows as "—" instead of a figure
+
+A dash means **Pagerise couldn't read that value**, which is different from the
+value being zero. A real zero is shown as `0`.
+
+You'll see it in count badges (the Content stage tabs, the sidebar **Tasks**
+chip), on the monthly published/quota chip, and on the Workspace activity tiles
+in Settings. Hovering shows "Couldn't load this count".
+
+It's almost always transient — **reload the page**. If a dash persists across
+reloads, contact support with the page and the approximate time.
+
+<Callout type="info">
+  This is deliberate. A failed count used to fall back to zero, which is
+  indistinguishable from "nothing to do" — so a broken read looked like an
+  all-clear. A dash tells you the difference.
+</Callout>
+
+## "Some checks couldn't run" in notifications
+
+Alerts (failed jobs, stale audits, pages not indexed, drafts waiting) are
+derived from several independent reads. If one of those reads fails, you get
+this alert naming what couldn't be checked.
+
+**It is not an all-clear.** The remaining alerts were computed from partial
+data, so the absence of an alert doesn't prove the underlying thing is healthy.
+Reload; if it persists, contact support.
+
+## "Couldn't check this connection" on Search Console or Analytics
+
+This is **not** the same as "not connected". It means the connection status
+itself couldn't be read, so Pagerise won't guess — and it deliberately hides the
+**Connect** button, because reconnecting an already-connected property is
+disruptive and unnecessary.
+
+Reload the page. The normal "Connect GSC" prompt reappears once the status can
+be read again. See [Integrations](/docs/settings/integrations).
+
+## Some data is missing and there's a banner saying so
+
+A "Some data couldn't be loaded" banner names exactly which reads failed on that
+page. Everything below it still renders, but treat the named parts as unknown
+rather than empty — an empty list under that banner may mean "we couldn't look",
+not "there's nothing here". Reload to try again.
+
 ## A background job seems stuck
 
 Most jobs finish in seconds to minutes. If one looks stuck, give it a few minutes;
