@@ -1,4 +1,10 @@
 {
   "title": "Settings & integrations",
-  "pages": ["index", "site-settings", "integrations", "billing-and-plans"]
+  "pages": [
+    "index",
+    "site-settings",
+    "integrations",
+    "wordpress",
+    "billing-and-plans"
+  ]
 }

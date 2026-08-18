@@ -8,6 +8,12 @@ export const docs = defineDocs({
   docs: {
     schema: pageSchema,
     postprocess: {
+      // KNOWN ISSUE (2026-08-18 DX audit): search results occasionally show a
+      // raw "card title: … href: …" row — Card JSX attributes flattened into
+      // indexed text, most likely via this processed-markdown output feeding
+      // the Orama index. Repro: search "application password", last result.
+      // Fix path: build the search index from structuredData only (custom
+      // buildIndex in createFromSource) or upgrade fumadocs and re-test.
       includeProcessedMarkdown: true,
     },
   },

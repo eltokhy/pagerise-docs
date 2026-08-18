@@ -1,0 +1,80 @@
+---
+title: Connect WordPress
+description: Step-by-step — one-click plugin install or manual application password, what success looks like, and what every error means.
+---
+
+Connecting WordPress is what turns Pagerise from an auditor into an operator:
+one-click fixes, content publishing, schema injection, and verified changes on
+the live site. It's also the one setup step with real moving parts, so here is
+the whole thing, both paths, with the errors you might hit and what they mean.
+
+## Before you start
+
+You need:
+
+1. **Admin access** to the WordPress site (an Administrator account).
+2. The site already added in Pagerise (see
+   [Connect your first site](/docs/getting-started/connect-first-site)).
+
+Either path below ends the same way: the **Pagerise — by Enginecy** plugin
+active on the site and a connection Pagerise can authenticate.
+
+## Path A — one-click install (recommended)
+
+1. In Pagerise, open the site and go to **Settings → Integrations →
+   WordPress**.
+2. Enter the site URL, an **Administrator username**, and an
+   **application password** (see Path B, step 2, for how to create one).
+3. Click **Connect** — Pagerise installs and activates the plugin for you
+   through the WordPress REST API.
+4. Wait for the **health badge** to turn **Active**. That badge is a live
+   check, not a hope: Pagerise called the plugin and the plugin answered.
+
+## Path B — manual install
+
+Use this when the one-click path can't reach the site (a security plugin
+blocking installs, a host that disables the plugin-install endpoint).
+
+1. **Download the plugin.** In Pagerise: **Settings → Integrations →
+   WordPress → Download plugin**. You get `pagerise-by-enginecy.zip`.
+2. **Create an application password.** In WordPress admin: **Users → Profile
+   → Application Passwords** → name it `Pagerise` → **Add New** → copy the
+   generated password now (WordPress shows it once).
+3. **Install the plugin.** WordPress admin: **Plugins → Add New → Upload
+   Plugin** → choose the zip → **Install Now** → **Activate**.
+4. **Connect.** Back in Pagerise, enter the site URL, the admin username, and
+   the application password, then **Connect**.
+5. Confirm the **health badge** shows **Active**.
+
+## How you know it worked
+
+- The WordPress card in **Settings → Integrations** shows **Active** with the
+  installed plugin version.
+- The site's **Site Health → Auto-fix** panel shows an **Automatic** count —
+  fixes Pagerise can now apply directly.
+- Applying any fix produces a row in **Report → Changes** with a
+  "Live on the page" verification once the change renders.
+
+## Keeping the plugin current
+
+When a newer plugin version ships, the site's Overview shows an update banner
+with a one-click zip download. Upload it through **Plugins → Add New → Upload
+Plugin** (WordPress replaces the old version in place — settings and data are
+kept). New Pagerise capabilities are version-gated, so an old plugin never
+breaks; it just can't do the newest tricks.
+
+## When it doesn't work
+
+| What you see | What it means | Fix |
+|---|---|---|
+| **WordPress plugin request failed — HTTP 401/403** | The application password is wrong, revoked, or the user isn't an Administrator. | Create a fresh application password for an admin user and reconnect. |
+| **WordPress plugin request failed — HTTP 404 `rest_no_route`** | The plugin isn't active, or the site's REST API is blocked. | Confirm the plugin shows **Active** in WP admin → Plugins, and that `https://yoursite.com/wp-json/` loads in a browser. |
+| **HTTP 404 `rest_post_invalid_id`** | Rare content-type mismatch on older Pagerise versions. | Update the plugin from the Overview banner; reconnect. |
+| **Health badge stuck on error** | A security plugin (Wordfence, iThemes) is blocking REST requests. | Allowlist the `pagerise/v1` and `wp/v2` REST namespaces, or Pagerise's requests, in the security plugin. |
+| **Connected, but fixes show "not rendering"** | The theme doesn't read the SEO fields directly; Pagerise routes around this automatically via the plugin. | Update to plugin 3.9.0+; if it persists, the theme's SEO integration needs a look — the Changes page shows exactly what the page renders vs. what was written. |
+
+## Can I skip WordPress?
+
+Yes. Crawling, audits, Search Insights, AI visibility, and reports all work
+without it. WordPress is what unlocks *acting* on findings — one-click fixes
+and publishing — instead of handing them to a developer.
