@@ -11,9 +11,10 @@ scope grants one slice of the workspace — the
 shape the model:
 
 - **Reads and writes never share a scope.** There is exactly one write scope
-  (`content:write`, behind `create_content_brief`), and the issuance UI's
-  **Read-only, everything** preset deliberately excludes it. A read token
-  can never reach the write tool — it doesn't even see it in `tools/list`.
+  (`content:write`, behind `create_content_brief` and
+  `request_page_refresh`), and the issuance UI's **Read-only, everything**
+  preset deliberately excludes it. A read token can never reach the write
+  tools — it doesn't even see them in `tools/list`.
 - **Scopes are enforced twice**: at `tools/list` (a token only sees its
   tools) and again at `tools/call` (a call outside the token's scopes is
   rejected and audited).

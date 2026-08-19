@@ -27,9 +27,11 @@ revoked at any time.
 - **Read the results:** rank movement per tracked keyword, GSC and GA4
   summaries, audit issues, AI-visibility reports, Google Business Profile
   health, and backlink trends.
-- **Ask for more work:** exactly one write — `create_content_brief` — which
-  files a *queued* brief into the content pipeline. It cannot generate or
-  publish anything; drafting, review, and publishing stay human decisions
+- **Ask for more work:** one write scope with two doors —
+  `create_content_brief` files a *queued* brief into the content pipeline,
+  and `request_page_refresh` asks for an existing page to be regenerated
+  (the move when a page that already ranks is slipping). Both create
+  review-queue work; drafting approval and publishing stay human decisions
   inside Pagerise.
 
 The full list, with inputs and return shapes, is on the

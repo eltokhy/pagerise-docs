@@ -7,7 +7,7 @@ description: Every MCP tool — the question it answers, the scope it needs, its
     npx tsx scripts/generate-mcp-docs.ts
     The tool registry (src/features/mcp/tools.ts) is the source of truth. */}
 
-The server exposes **14 tools** across **14 scopes**. A token only sees (and can only call) the tools whose scope it holds — `tools/list` is filtered per token. Every site-scoped tool answers identically empty for a `siteId` that is malformed, nonexistent, or belongs to another organization.
+The server exposes **15 tools** across **14 scopes**. A token only sees (and can only call) the tools whose scope it holds — `tools/list` is filtered per token. Every site-scoped tool answers identically empty for a `siteId` that is malformed, nonexistent, or belongs to another organization.
 
 ## Scopes at a glance
 
@@ -26,7 +26,7 @@ The server exposes **14 tools** across **14 scopes**. A token only sees (and can
 | `content:read` | read | `get_content_pipeline` |
 | `gbp:read` | read | `get_gbp_summary` |
 | `backlinks:read` | read | `get_backlink_summary` |
-| `content:write` | **write** | `create_content_brief` |
+| `content:write` | **write** | `create_content_brief`, `request_page_refresh` |
 
 ## `list_sites`
 
@@ -176,3 +176,16 @@ Answer 'how is this site's backlink profile trending?'. Returns \{ hasData, wind
 |---|---|---|---|
 | `siteId` | string (uuid) | yes |  |
 | `days` | integer | no | Lookback window in days. Default 30. Range: 1–365 |
+
+## `request_page_refresh`
+
+**Scope:** `content:write` (write — excluded from the read-only preset)
+
+Ask PageRise to refresh an EXISTING live page — the move when a page that already ranks is slipping (refreshing usually beats writing a new article). Creates a refresh brief plus a draft that a background worker fills with regenerated content; a human then reviews and publishes inside PageRise — this tool NEVER touches the live site itself. Returns \{ briefId, draftId, status: 'generating' \} — poll get_content_pipeline to watch the draft move to 'generated' (ready for review) or 'publish_failed' (generation failed; reason in the pipeline row). Input: \{ siteId, targetUrl (the live page URL — must resolve to a WordPress post/page on the connected site), keyword? (what the page should rank for; defaults to the page's top Google Search Console query — errors if neither is available), scope? ('meta' = title & meta description only, the default; 'body' = full content rewrite, refused on page-builder pages) \}. Requires a connected WordPress site.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `targetUrl` | string (uri) | yes | URL of the live page to refresh. |
+| `keyword` | string | no | Target keyword. Optional — defaults to the page's top GSC query. Min length: 2 |
+| `scope` | string | no | 'meta' (default): title & meta description only. 'body': full content rewrite. One of: `meta`, `body` |
