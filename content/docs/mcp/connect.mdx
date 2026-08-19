@@ -1,0 +1,114 @@
+---
+title: Connect a client
+description: Issue a token, paste one config block, done — Claude Code, Claude Desktop, Cursor, and the generic HTTP path.
+---
+
+Every path below is the same three moves: issue a token, paste a config,
+confirm the tools appear. The in-app page at **Settings → Integrations**
+shows these same snippets with your freshly issued token already filled in —
+this page exists so you can find them again later without re-issuing.
+
+## Before you start
+
+1. In Pagerise, open **Settings → Integrations** (workspace level, not
+   per-site).
+2. Name the token after what will hold it (e.g. `Ops platform production`),
+   keep the **Read-only, everything** preset unless the agent genuinely needs
+   to file content briefs, and click **Issue token**.
+3. Copy the token now — it is shown once. If you lose it, **Rotate** mints a
+   replacement with the same scopes.
+
+The server URL is always:
+
+```
+https://app.pagerise.io/api/mcp
+```
+
+<Callout type="warn">
+  The token goes in the `Authorization` header — never in a URL. URLs land in
+  access logs, browser history, and `Referer` headers; headers don't.
+</Callout>
+
+## Claude Code
+
+Add to `.mcp.json` in your project root (keeps the token out of shell
+history):
+
+```json
+{
+  "mcpServers": {
+    "pagerise": {
+      "type": "http",
+      "url": "https://app.pagerise.io/api/mcp",
+      "headers": { "Authorization": "Bearer prs_YOUR_TOKEN_HERE" }
+    }
+  }
+}
+```
+
+Then run `/mcp` inside Claude Code and confirm `pagerise` shows as connected.
+(There is also a `claude mcp add --transport http …` one-liner — the in-app
+page shows it — but note it writes the token into your shell history.)
+
+## Claude Desktop
+
+Claude Desktop's own config only launches local servers, so bridge through
+`mcp-remote`. In `claude_desktop_config.json` (**Settings → Developer → Edit
+Config**):
+
+```json
+{
+  "mcpServers": {
+    "pagerise": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://app.pagerise.io/api/mcp",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": { "AUTH_HEADER": "Bearer prs_YOUR_TOKEN_HERE" }
+    }
+  }
+}
+```
+
+The no-space `Authorization:${AUTH_HEADER}` form is deliberate — Claude
+Desktop on Windows splits args containing spaces. Restart Claude Desktop and
+the Pagerise tools appear in the tools menu.
+
+## Cursor
+
+Create or open `.cursor/mcp.json` in your project (or `~/.cursor/mcp.json`
+for all projects) and merge in the same block as Claude Code above. Enable
+the server when Cursor prompts (**Settings → MCP**).
+
+## ChatGPT
+
+ChatGPT's custom connectors currently authenticate with OAuth or no-auth
+only — they cannot send a static bearer header. If the connector can't reach
+the server, use Claude, Claude Code, or Cursor instead. (The same limitation
+applies to claude.ai web connectors; Claude Desktop and Claude Code are the
+supported Claude paths today.)
+
+## Any other MCP client
+
+Point it at the server URL with the bearer header over HTTP transport. To
+verify a token from the command line without leaving it in shell history:
+
+```bash
+export PAGERISE_TOKEN="prs_YOUR_TOKEN_HERE"
+curl -X POST https://app.pagerise.io/api/mcp \
+  -H "Authorization: Bearer $PAGERISE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+## How you know it worked
+
+`tools/list` returns exactly the tools your token's scopes allow — a
+read-only token lists every read tool and no write tool. If you get
+`401 Invalid token`, the token was mistyped or has been revoked; if you get
+`429`, you've hit a rate limit (see
+[Tokens & security](/docs/mcp/tokens-and-security)).

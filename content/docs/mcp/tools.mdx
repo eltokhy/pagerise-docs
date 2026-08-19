@@ -1,0 +1,178 @@
+---
+title: Tool reference
+description: Every MCP tool — the question it answers, the scope it needs, its inputs, and its return shape.
+---
+
+{/* GENERATED FILE — do not edit by hand. Regenerate from the Pagerise repo:
+    npx tsx scripts/generate-mcp-docs.ts
+    The tool registry (src/features/mcp/tools.ts) is the source of truth. */}
+
+The server exposes **14 tools** across **14 scopes**. A token only sees (and can only call) the tools whose scope it holds — `tools/list` is filtered per token. Every site-scoped tool answers identically empty for a `siteId` that is malformed, nonexistent, or belongs to another organization.
+
+## Scopes at a glance
+
+| Scope | Access | Tools |
+|---|---|---|
+| `sites:read` | read | `list_sites` |
+| `audits:read` | read | `get_audit_issues` |
+| `tasks:read` | read | `get_seo_tasks` |
+| `gsc:read` | read | `get_gsc_summary` |
+| `ga4:read` | read | `get_ga4_metrics` |
+| `ai-visibility:read` | read | `get_ai_visibility_report` |
+| `reports:read` | read | `get_reports` |
+| `rank:read` | read | `get_rank_snapshots` |
+| `interventions:read` | read | `get_interventions` |
+| `recommendations:read` | read | `get_recommendations` |
+| `content:read` | read | `get_content_pipeline` |
+| `gbp:read` | read | `get_gbp_summary` |
+| `backlinks:read` | read | `get_backlink_summary` |
+| `content:write` | **write** | `create_content_brief` |
+
+## `list_sites`
+
+**Scope:** `sites:read`
+
+List every active site the agency manages. Returns id, domain, status.
+
+_No inputs._
+
+## `get_audit_issues`
+
+**Scope:** `audits:read`
+
+List the open audit issues from the latest crawl snapshot for one site.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+
+## `get_seo_tasks`
+
+**Scope:** `tasks:read`
+
+List the open SEO tasks (audit issues aggregated into status-tracked work items) for one site.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+
+## `get_gsc_summary`
+
+**Scope:** `gsc:read`
+
+Return the top 50 GSC queries for one site over the last 30 days.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+
+## `get_ga4_metrics`
+
+**Scope:** `ga4:read`
+
+Return the latest ga4Metrics row for one site (sessions, users, channel breakdown, top landing pages).
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+
+## `get_ai_visibility_report`
+
+**Scope:** `ai-visibility:read`
+
+Return the latest completed AI Visibility campaign for one site.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+
+## `get_rank_snapshots`
+
+**Scope:** `rank:read`
+
+Answer 'how are this site's tracked keywords ranking, and which moved?'. Returns \{ windowDays, keywords: [\{ keyword, position, url, source, checkedAt, startPosition, startCheckedAt, change \}] \} — one entry per (keyword, source) pair: the latest check in the window plus the position at the window start. A keyword tracked in more than one source (e.g. 'searxng' SERP scrape vs 'gsc' average position) yields one entry per source, since positions from different sources are not comparable. position null = not found in the top 100. change = startPosition - position (positive = moved UP); null when movement is unknowable (only one check in the window, or either end was outside the top 100). Sorted best current position first.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `days` | integer | no | Lookback window in days. Default 30. Range: 1–365 |
+
+## `get_reports`
+
+**Scope:** `reports:read`
+
+Answer 'which client reports exist for this site?'. Lists generated report snapshots newest first: [\{ id, title, reportType, status, score, summary, createdAt, sharedAt \}]. score is the report's headline 0-100 figure; sharedAt is set when the report was shared with the client (null = internal only). Does not render or re-run reports.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `limit` | integer | no | Max reports to return. Default 10. Range: 1–50 |
+
+## `get_interventions`
+
+**Scope:** `interventions:read`
+
+Answer 'what work was actually done on this site?'. Returns \{ windowDays, interventions: [\{ id, targetUrl, adapter, field, sourceType, appliedBy, appliedAt, verifyStatus, outcome, outcomeDetail, beforePreview, afterPreview \}] \} — changes PageRise applied to the live site (meta rewrites, internal links, schema injections, …), newest first, up to 200 most recent in the window. verifyStatus says whether the change was confirmed rendered; outcome ('pending'|'improved'|'flat'|'regressed'|'unverified') says what happened to its metric afterwards. before/after previews are truncated to 200 chars.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `days` | integer | no | Lookback window in days. Default 30. Range: 1–365 |
+
+## `get_recommendations`
+
+**Scope:** `recommendations:read`
+
+Answer 'what does PageRise think should be done next on this site?'. Lists up to 200 recommendations newest first: [\{ id, title, whyItMatters, suggestedFix, status, severity, ruleId, createdAt, appliedAt \}]. severity and ruleId come from the audit issue each recommendation was derived from; both are null when the originating issue no longer exists. Optional status filter: 'open' | 'queued' | 'applied' | 'dismissed' (omit for all; an unrecognized value is ignored).
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `status` | string | no | Filter to one status. Omit for all. One of: `open`, `queued`, `applied`, `dismissed` |
+
+## `get_content_pipeline`
+
+**Scope:** `content:read`
+
+Answer 'where is each piece of content for this site, from brief to live page?'. Returns one row per content brief (up to 100, newest first, hand-authored only — bulk programmatic pages excluded) with its most recent draft attached: [\{ briefId, keyword, targetUrl, topicCluster, mode, briefStatus, targetPublishDate, draftId, draftStatus, draftKind, scheduledAt, publishedAt, publishedUrl \}]. Draft fields are null while no draft exists yet; publishedUrl is the live post URL once published. Optional brief-status filter: 'draft' | 'queued' | 'in_progress' | 'ready' | 'published' | 'rejected' (an unrecognized value is ignored).
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `status` | string | no | Filter to briefs in one status. Omit for all. One of: `draft`, `queued`, `in_progress`, `ready`, `published`, `rejected` |
+
+## `create_content_brief`
+
+**Scope:** `content:write` (write — excluded from the read-only preset)
+
+Ask PageRise to plan a piece of content: creates a content brief in the 'queued' state and returns \{ briefId, status, keyword \}. The brief enters the site's content pipeline where a human triggers draft generation, review, and publishing — this tool NEVER generates or publishes anything itself. Input: \{ siteId, keyword (required, what the content should rank for), targetUrl? (existing page this content supports), topicCluster?, mode? (default 'article'), notes? (context for the operator) \}.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `keyword` | string | yes | Target keyword or topic the content should rank for. Min length: 2 |
+| `targetUrl` | string (uri) | no | Optional existing page URL this content supports. |
+| `topicCluster` | string | no |  |
+| `mode` | string | no | Content mode. Default 'article'. |
+| `notes` | string | no | Context for the human operator reviewing the brief. |
+
+## `get_gbp_summary`
+
+**Scope:** `gbp:read`
+
+Answer 'how is this site's Google Business Profile doing?' (local SEO). Returns \{ connected, location: \{ title, primaryCategory, locality, region, averageRating, reviewCount \}, performance: \{ impressions, callClicks, websiteClicks, directionRequests, start, end \} | null, recentReviews: [\{ reviewer, starRating, comment, createTime, replied \}] (the 5 newest), posts: \{ published, scheduled, drafts, failed, lastPublishedAt \} \}. connected=false (location/performance/posts null, recentReviews empty) when no GBP location is linked — distinct from a linked profile with zero activity.
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+
+## `get_backlink_summary`
+
+**Scope:** `backlinks:read`
+
+Answer 'how is this site's backlink profile trending?'. Returns \{ hasData, windowDays, latest: \{ domainRank, backlinksTotal, referringDomainsTotal, spamScore, fetchedAt \}, previous: same shape | null, change: \{ backlinksTotal, referringDomainsTotal, domainRank \} | null, topReferringDomains: [\{ domain, rank, backlinksCount, lost \}] (top 10 by rank) \}. hasData=false when backlinks were never synced for the site — distinct from a synced profile with zero links. previous is the newest snapshot at or before the window start; change is null when no earlier snapshot exists (movement unknowable, not zero).
+
+| Input | Type | Required | Notes |
+|---|---|---|---|
+| `siteId` | string (uuid) | yes |  |
+| `days` | integer | no | Lookback window in days. Default 30. Range: 1–365 |

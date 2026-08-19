@@ -1,0 +1,71 @@
+---
+title: Tokens & security
+description: Scopes, the token lifecycle, rate limits, audit logging, and the isolation guarantees behind the MCP server.
+---
+
+## Scopes
+
+Every token carries an explicit list of scopes, chosen at issue time. One
+scope grants one slice of the workspace — the
+[tool reference](/docs/mcp/tools) maps each scope to its tools. Two rules
+shape the model:
+
+- **Reads and writes never share a scope.** There is exactly one write scope
+  (`content:write`, behind `create_content_brief`), and the issuance UI's
+  **Read-only, everything** preset deliberately excludes it. A read token
+  can never reach the write tool — it doesn't even see it in `tools/list`.
+- **Scopes are enforced twice**: at `tools/list` (a token only sees its
+  tools) and again at `tools/call` (a call outside the token's scopes is
+  rejected and audited).
+
+## Token lifecycle
+
+- **Issue** — admins and owners only, at **Settings → Integrations**. The
+  raw token is shown **once**; Pagerise stores only a bcrypt hash. Each row
+  shows its scopes, who created it, and when it was last used — so a list of
+  tokens stays a list you can reason about and dare to revoke from.
+- **Rotate** — one click mints a replacement with the same name and scopes,
+  then revokes the old token. The replacement is issued *first*, so a
+  failure mid-rotate can never leave you with zero working tokens.
+- **Revoke** — immediate; every request re-checks revocation.
+
+Tokens look like `prs_<id>_<secret>`. The embedded id lets the server verify
+a token against exactly one stored hash, so validation cost stays flat no
+matter how many tokens exist. Tokens issued before 2026-08-18 use an older
+format that still works — rotating them moves them onto the current one,
+which is worth doing.
+
+## Rate limits
+
+- **60 requests/minute per token** once authenticated. Exceeding it returns
+  `429` and writes an audit row.
+- **Failed authentication is throttled per source IP** — repeated invalid
+  tokens get `429` before any verification work runs. A legitimate client
+  that mistypes a token once or twice will never notice this.
+
+## Audit log
+
+Every authenticated tool call writes an append-only audit row: which token,
+which tool, from which IP, when. Write-tool calls additionally record their
+arguments (size-capped), so the audit answers *what was created*, not just
+that something was. Scope rejections, revocations, rotations, and failed
+token-management attempts are audited too.
+
+## Isolation guarantees
+
+- Every query is scoped to the token's organization. A `siteId` belonging to
+  another workspace returns an **empty result** — the same answer as a site
+  that doesn't exist, so nothing can be learned by probing.
+- The one write creates a **queued** content brief and nothing else. Draft
+  generation, review, and publishing remain human actions inside Pagerise —
+  an agent can ask for work, not perform it on the live site.
+
+## Practical hygiene
+
+- Prefer config-file snippets over CLI one-liners — command lines land in
+  shell history.
+- One token per consumer (one for your ops platform, one per developer
+  machine), so revocation is surgical.
+- Keep tokens read-only unless the consumer genuinely files briefs.
+- Rotate on any suspicion of exposure; it's one click and the old token dies
+  the same second the new one is born.

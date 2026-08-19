@@ -1,0 +1,69 @@
+---
+title: MCP server
+description: Let AI agents query your Pagerise workspace — rankings, audits, interventions, content pipeline, reports — over the Model Context Protocol.
+---
+
+Pagerise runs an [MCP](https://modelcontextprotocol.io) server, so any
+MCP-capable AI client — Claude Code, Claude Desktop, Cursor, or your own
+agent platform — can query your workspace directly. An agent connected to it
+can answer the two questions a client retainer lives on without a human
+opening Pagerise: **what is being done for this client**, and **is it
+working**.
+
+```
+https://app.pagerise.io/api/mcp
+```
+
+Transport is HTTP (JSON-RPC 2.0); authentication is a bearer token in the
+`Authorization` header — never in the URL. Tokens are issued per workspace
+in **Settings → Integrations**, carry explicit scopes, and can be rotated or
+revoked at any time.
+
+## What an agent can do
+
+- **Read the work:** applied interventions (what changed on the live site,
+  when, on which URL, and whether it was verified), open recommendations,
+  and each content brief travelling brief → draft → live URL.
+- **Read the results:** rank movement per tracked keyword, GSC and GA4
+  summaries, audit issues, AI-visibility reports, Google Business Profile
+  health, and backlink trends.
+- **Ask for more work:** exactly one write — `create_content_brief` — which
+  files a *queued* brief into the content pipeline. It cannot generate or
+  publish anything; drafting, review, and publishing stay human decisions
+  inside Pagerise.
+
+The full list, with inputs and return shapes, is on the
+[tool reference](/docs/mcp/tools) page — it is generated from the server's
+own tool registry, so it cannot drift from what the server actually does.
+
+## Guarantees worth knowing
+
+- **Workspace isolation.** Every query is scoped to the organization the
+  token belongs to. A `siteId` from another workspace returns an empty
+  result — indistinguishable from a site that doesn't exist, so probing
+  reveals nothing.
+- **Scope enforcement, twice.** `tools/list` only shows tools the token's
+  scopes allow, and `tools/call` re-checks the scope on every call.
+- **Everything is audited.** Every tool call writes an audit row; write
+  calls record their arguments.
+- **Read-only by default.** The token issuance UI's one-click preset grants
+  every read scope and leaves the write scope unticked. Granting write
+  access is a separate, deliberate act.
+
+<Cards>
+  <Card
+    title="Connect a client"
+    href="/docs/mcp/connect"
+    description="Claude Code, Claude Desktop, Cursor, and the generic path — two minutes each."
+  />
+  <Card
+    title="Tool reference"
+    href="/docs/mcp/tools"
+    description="All tools: the question each answers, its scope, inputs, and return shape."
+  />
+  <Card
+    title="Tokens & security"
+    href="/docs/mcp/tokens-and-security"
+    description="Scopes, token lifecycle, rate limits, audit logging."
+  />
+</Cards>

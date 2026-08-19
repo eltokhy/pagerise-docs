@@ -38,7 +38,14 @@ key in workspace settings to enable richer keyword research.
 
 ## MCP
 
-Programmatic access via the Model Context Protocol for advanced/automation use.
+Pagerise runs an MCP server, so AI agents (Claude Code, Claude Desktop,
+Cursor, your own agent platform) can query the workspace directly — rankings,
+audits, applied interventions, the content pipeline, reports — and file
+content briefs. Tokens are issued at **Settings → Integrations**, are
+scope-limited (read-only by default), and go in the `Authorization` header,
+never a URL. Full section: [MCP server](/docs/mcp) — including the
+[two-minute connect guide](/docs/mcp/connect) and a
+[tool reference](/docs/mcp/tools) generated from the server itself.
 
 <Callout type="info">
   You can run Pagerise with just a crawl — but connecting GSC + GA4 + WordPress
