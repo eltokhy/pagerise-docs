@@ -44,6 +44,10 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   );
 }
 
+// Every page is known at build time. Any other address is a plain 404: nothing is
+// rendered for it, so nothing tries to write to the read-only cache folder.
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return source.generateParams();
 }

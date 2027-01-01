@@ -27,3 +27,6 @@ export default function proxy(request: NextRequest) {
 
   return NextResponse.next();
 }
+
+// Only the docs pages have a markdown twin. Nothing else passes through here.
+export const config = { matcher: ['/docs/:path*', '/docs.md'] };

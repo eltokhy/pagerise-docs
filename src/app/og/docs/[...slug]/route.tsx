@@ -5,6 +5,9 @@ import { generate as DefaultImage } from 'fumadocs-ui/og';
 import { appName } from '@/lib/shared';
 
 export const revalidate = false;
+// Every page is known at build time. Any other address is a plain 404: nothing is
+// rendered for it, so nothing tries to write to the read-only cache folder.
+export const dynamicParams = false;
 
 export async function GET(_req: Request, { params }: RouteContext<'/og/docs/[...slug]'>) {
   const { slug } = await params;
